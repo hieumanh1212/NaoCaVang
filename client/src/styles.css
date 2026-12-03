@@ -22,13 +22,20 @@
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
+html { -webkit-tap-highlight-color: transparent; }
 body {
   background-color: var(--bg);
   background-image: radial-gradient(rgba(27, 27, 31, 0.09) 1.6px, transparent 1.6px);
   background-size: 22px 22px;
 }
 button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button {
+  cursor: pointer;
+  /* bấm ngay, không chờ 300ms / không zoom khi chạm đúp; không bôi đen chữ khi giữ lâu */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
 button:disabled { cursor: not-allowed; }
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
@@ -46,7 +53,6 @@ h1, h2 { line-height: 1.15; }
   box-shadow: var(--shadow-sm);
   transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
 }
-.btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
 .btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .btn:disabled { opacity: 0.55; }
 .btn.primary { background: var(--yellow); }
@@ -62,6 +68,7 @@ input {
   background: #fff;
   outline: none;
   box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.06);
+  font-size: max(16px, 1em);
 }
 input:focus { box-shadow: 0 0 0 4px var(--blue); }
 
@@ -81,6 +88,7 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
 }
 .center-screen {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -119,7 +127,6 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
   padding: 0;
   transition: transform 0.1s;
 }
-.avatar-picker button:hover { transform: scale(1.15) rotate(-6deg); }
 .avatar-picker button.active { border: var(--border); background: var(--yellow); box-shadow: var(--shadow-sm); }
 .name-input { text-align: center; font-size: 1.15rem; font-weight: 700; }
 .divider { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.85rem; }
@@ -141,10 +148,13 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
   max-width: 900px;
   margin: 0 auto;
   padding: 12px 12px 88px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 .topbar {
   display: flex;
@@ -231,7 +241,7 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
 .invite { background: var(--blue); border: var(--border); border-radius: 16px; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; }
 .invite-title { font-weight: 800; }
 .invite-row { display: flex; gap: 0.5rem; }
-.invite-row input { flex: 1; min-width: 0; font-size: 0.9rem; }
+.invite-row input { flex: 1; min-width: 0; }
 .invite .muted { color: var(--ink); opacity: 0.75; }
 .invite .code { letter-spacing: 3px; }
 .rules { margin: 0; padding-left: 1.2rem; line-height: 1.7; }
@@ -253,7 +263,6 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
 .mode-card b { font-size: 1.15rem; }
 .mode-card small { color: var(--muted); line-height: 1.3; text-align: center; }
 .mode-emoji { font-size: 2.2rem; line-height: 1; }
-.mode-card:hover:not(:disabled) { transform: translate(-2px, -2px) rotate(-1deg); box-shadow: 5px 5px 0 var(--ink); }
 .mode-card.active { transform: rotate(-1.5deg); box-shadow: var(--shadow); }
 .mode-card.mode-versus.active { background: var(--pink); }
 .mode-card.mode-coop.active { background: var(--green); }
@@ -300,8 +309,16 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
 
 .timer { display: flex; align-items: center; gap: 0.6rem; }
 .timer-bar { flex: 1; height: 16px; border: var(--border); border-radius: 999px; overflow: hidden; background: #fff; }
-.timer-bar i { display: block; height: 100%; background: var(--green); transition: width 0.1s linear, background 0.3s; }
-.timer.urgent .timer-bar i { background: var(--red); }
+.timer-bar .drain {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  transform-origin: left center;
+  animation: drain linear forwards;
+  will-change: transform;
+}
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.timer.urgent .timer-bar .drain { background: var(--red); }
 .timer.urgent .timer-num { color: var(--red); animation: shake 0.4s infinite; }
 .timer-num { font-weight: 800; font-size: 1.4rem; min-width: 2ch; text-align: center; }
 @keyframes shake { 25% { transform: translateX(-2px) rotate(-4deg); } 75% { transform: translateX(2px) rotate(4deg); } }
@@ -321,14 +338,13 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
   font-weight: 700;
   font-size: 1.08rem;
   box-shadow: var(--shadow-sm);
-  transition: transform 0.08s, box-shadow 0.08s, opacity 0.3s, filter 0.3s;
+  transition: transform 0.08s, box-shadow 0.08s, opacity 0.3s;
   min-height: 64px;
 }
 .opt-0 { background: #c9f1ff; }
 .opt-1 { background: #ffd6ea; }
 .opt-2 { background: #fff0b8; }
 .opt-3 { background: #d8f8e1; }
-.option:hover:not(:disabled) { transform: translate(-2px, -2px) rotate(-0.6deg); box-shadow: 5px 5px 0 var(--ink); }
 .option:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
 .letter {
   flex: none;
@@ -342,8 +358,8 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
 .opt-text { flex: 1; }
 .option.chosen { outline: 4px solid var(--purple); outline-offset: 2px; transform: translate(3px, 3px); box-shadow: none; }
 .option.right { background: var(--green); animation: bounce 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.option.dim { opacity: 0.45; filter: grayscale(0.6); }
-.option.wrong { background: var(--red); color: #fff; opacity: 1; filter: none; animation: shake 0.4s 2; }
+.option.dim { opacity: 0.4; }
+.option.wrong { background: var(--red); color: #fff; opacity: 1; animation: shake 0.4s 2; }
 .option:disabled { cursor: default; }
 @keyframes bounce { 0% { transform: scale(0.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 .pickers { display: flex; gap: 2px; font-size: 1.5rem; }
@@ -395,7 +411,7 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
 .react-bar {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   gap: 4px;
@@ -406,8 +422,7 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
   padding: 4px 8px;
   z-index: 10;
 }
-.react-bar button { border: none; background: none; font-size: 1.5rem; padding: 2px 4px; border-radius: 50%; transition: transform 0.1s; }
-.react-bar button:hover { transform: scale(1.3) rotate(-10deg); }
+.react-bar button { border: none; background: none; font-size: 1.5rem; min-width: 36px; min-height: 40px; padding: 0 2px; border-radius: 50%; transition: transform 0.1s; }
 .react-bar button:active { transform: scale(0.85); }
 .fly-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
 .fly {
@@ -418,6 +433,7 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
   flex-direction: column;
   align-items: center;
   animation: fly-up 2.4s ease-out forwards;
+  will-change: transform, opacity;
 }
 .fly small { font-size: 1rem; }
 @keyframes fly-up {
@@ -428,7 +444,7 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
 
 .toast {
   position: fixed;
-  top: 14px;
+  top: calc(14px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   background: var(--ink);
@@ -441,25 +457,78 @@ input:focus { box-shadow: 0 0 0 4px var(--blue); }
 }
 @keyframes drop { from { transform: translate(-50%, -30px); opacity: 0; } }
 
+/* ───────── Chỉ máy có chuột mới có hiệu ứng hover (điện thoại chạm vào sẽ bị "dính") ───────── */
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .avatar-picker button:hover { transform: scale(1.15) rotate(-6deg); }
+  .mode-card:hover:not(:disabled) { transform: translate(-2px, -2px) rotate(-1deg); box-shadow: 5px 5px 0 var(--ink); }
+  .option:hover:not(:disabled) { transform: translate(-2px, -2px) rotate(-0.6deg); box-shadow: 5px 5px 0 var(--ink); }
+  .react-bar button:hover { transform: scale(1.3) rotate(-10deg); }
+}
+
 /* ───────── Điện thoại ───────── */
 @media (max-width: 640px) {
-  .game { padding: 8px 8px 80px; gap: 8px; }
+  :root { --shadow: 4px 4px 0 var(--ink); }
+  .game { padding-left: 8px; padding-right: 8px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: calc(76px + env(safe-area-inset-bottom)); gap: 8px; }
+  .center-screen { padding: 12px; }
+  .card { padding: 1.2rem 1rem; gap: 0.7rem; }
+  .title { font-size: 2.2rem; }
+  .logo-big { font-size: 3.2rem; }
+  .avatar-picker button { font-size: 1.35rem; }
   .logo span { display: none; }
+  .topbar { gap: 0.5rem; padding: 0.3rem 0.6rem; }
+  .progress-dots { gap: 3px; }
   .progress-dots i { width: 9px; height: 9px; }
+  .room-code { letter-spacing: 1px; font-size: 0.9rem; }
   .pchip { padding: 0.35rem 0.5rem; gap: 0.35rem; }
   .pchip-avatar { font-size: 1.5rem; }
   .pchip-score { font-size: 1.35rem; }
-  .vs { width: 36px; height: 36px; font-size: 0.85rem; }
-  .options { grid-template-columns: 1fr; gap: 0.55rem; }
-  .option { min-height: 54px; font-size: 1rem; }
+  .chip { font-size: 0.7rem; }
+  .vs { width: 34px; height: 34px; font-size: 0.8rem; }
+  .lobby { padding: 1rem; gap: 0.8rem; }
+  .rules { line-height: 1.55; font-size: 0.95rem; }
+  .qcard { padding: 0.8rem; gap: 0.65rem; border-radius: 20px; }
+  .badge { font-size: 0.8rem; padding: 0 0.55rem; }
+  .qtext { font-size: clamp(1.1rem, 5.2vw, 1.4rem); margin: 0; }
+  .options { grid-template-columns: 1fr; gap: 0.5rem; }
+  .option { min-height: 52px; font-size: 1rem; padding: 0.55rem 0.7rem; }
+  .letter { width: 30px; height: 30px; }
+  .footer-note { min-height: 1.8rem; font-size: 0.95rem; }
+  .reveal-note { font-size: 1.1rem; }
   .intro-num { font-size: 6.5rem; }
+  .gameover { padding: 1rem; }
   .results { grid-template-columns: 1fr; gap: 1.6rem; }
   .mode-picker { gap: 0.5rem; }
   .mode-card small { font-size: 0.75rem; }
   .team-score { padding: 0.1rem 0.5rem; }
   .team-score b { font-size: 1.35rem; }
   .row-center { flex-direction: column; }
+  .row-center .btn.big { width: 100%; }
 }
+
+/* Điện thoại nhỏ / màn hình thấp: gói gọn câu hỏi + 4 đáp án trong một màn hình */
+@media (max-width: 640px) and (max-height: 700px) {
+  .topbar { padding: 0.2rem 0.5rem; }
+  .pchip-avatar { font-size: 1.25rem; }
+  .option { min-height: 46px; }
+  .qcard { gap: 0.5rem; }
+}
+@media (max-width: 360px) {
+  .react-bar button { min-width: 32px; font-size: 1.3rem; }
+  .pchip-name { font-size: 0.9rem; }
+}
+
+/* ───────── Máy yếu (tự bật theo cấu hình máy): tắt hiệu ứng chạy liên tục ───────── */
+.lite body { background-image: none; }
+.lite .wobble,
+.lite .streak,
+.lite .bolt,
+.lite .btn.double.on,
+.lite .mode-card.active .mode-emoji,
+.lite .crown,
+.lite .confetti { animation: none; }
+.lite .qcard { animation-duration: 0.2s; }
+.lite .fly { animation-duration: 1.6s; font-size: 2.4rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -3,6 +3,7 @@ import type { ClientMsg, Mode, RoomView, ServerMsg } from '../../../shared/proto
 import { wsUrl } from './config';
 import { Connection, type Status } from './connection';
 import { getPlayerId, type Profile } from './identity';
+import { buzz, isLite } from './perf';
 import { sfx } from './sfx';
 
 export interface FlyingEmoji {
@@ -64,7 +65,7 @@ function applyRoom(s: GameState, room: RoomView): GameState {
 function addFlying(s: GameState, from: string, emoji: string): GameState {
   const avatar = s.room?.players.find((p) => p.id === from)?.avatar ?? '🙂';
   const item = { id: ++seq, emoji, avatar, x: 10 + Math.random() * 80 };
-  return { ...s, flying: [...s.flying.slice(-20), item] };
+  return { ...s, flying: [...s.flying.slice(isLite() ? -4 : -12), item] };
 }
 
 function reduce(s: GameState, m: ServerMsg): GameState {
@@ -127,6 +128,7 @@ export function useGame(code: string, create: boolean, profile: Profile) {
       toLobby: () => send({ t: 'lobby' }),
       answer: (choice: number, double: boolean) => {
         sfx.lock();
+        buzz();
         send({ t: 'answer', choice, double });
       },
       react: (emoji: string) => send({ t: 'react', emoji }),

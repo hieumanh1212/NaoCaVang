@@ -12,7 +12,11 @@ export function remainingSeconds(endsAt: number, offset: number) {
   return Math.max(0, Math.ceil((endsAt - (Date.now() + offset)) / 1000));
 }
 
-export function Countdown({ endsAt, offset, tick }: Props) {
+/**
+ * Số giây còn lại. Chỉ render lại khi số giây đổi (React bỏ qua setState trùng giá trị),
+ * nên rất nhẹ cho điện thoại yếu.
+ */
+export function useSecondsLeft(endsAt: number, offset: number, tick = false) {
   const [sec, setSec] = useState(() => remainingSeconds(endsAt, offset));
 
   useEffect(() => {
@@ -28,5 +32,9 @@ export function Countdown({ endsAt, offset, tick }: Props) {
     return () => clearInterval(id);
   }, [endsAt, offset, tick]);
 
-  return <>{sec}</>;
+  return sec;
+}
+
+export function Countdown({ endsAt, offset, tick }: Props) {
+  return <>{useSecondsLeft(endsAt, offset, tick)}</>;
 }

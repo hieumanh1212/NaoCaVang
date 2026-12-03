@@ -19,6 +19,16 @@ export function setMuted(v: boolean) {
   }
 }
 
+/** Mở khóa âm thanh trên điện thoại (gọi trong sự kiện chạm) */
+export function unlockAudio() {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+  } catch {
+    /* trình duyệt không hỗ trợ */
+  }
+}
+
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', delay = 0, vol = 0.08) {
   if (muted) return;
   try {

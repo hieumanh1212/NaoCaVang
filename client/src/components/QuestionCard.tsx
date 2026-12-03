@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GAME, type PlayerView, type RoomView } from '../../../shared/protocol';
 import { LEVEL_INFO, teamQuip, versusQuip } from '../lib/quips';
-import { sfx } from '../lib/sfx';
 import { wasRight } from '../lib/useGame';
+import { useSecondsLeft } from './Countdown';
 
 interface Props {
   room: RoomView;
@@ -13,29 +13,26 @@ interface Props {
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
+/**
+ * Phần thanh chạy: trình duyệt tự chạy animation CSS (transform trên GPU),
+ * React không phải vẽ lại liên tục. Thời điểm bắt đầu chỉ tính một lần lúc hiện ra.
+ */
+function DrainBar({ endsAt, offset }: { endsAt: number; offset: number }) {
+  const [style] = useState(() => {
+    const left = Math.max(0, endsAt - (Date.now() + offset));
+    return { animationDuration: `${GAME.questionTime}ms`, animationDelay: `${left - GAME.questionTime}ms` };
+  });
+  return <i className="drain" style={style} />;
+}
+
 /** Thanh thời gian chạy dần + số giây, tích tắc 5 giây cuối */
 function TimerBar({ endsAt, offset, active }: { endsAt: number; offset: number; active: boolean }) {
-  const [left, setLeft] = useState<number>(GAME.questionTime);
-  useEffect(() => {
-    let prevSec = -1;
-    const tick = () => {
-      const ms = Math.max(0, endsAt - (Date.now() + offset));
-      const sec = Math.ceil(ms / 1000);
-      if (active && sec !== prevSec && sec > 0 && sec <= 5) sfx.tick();
-      prevSec = sec;
-      setLeft(ms);
-    };
-    tick();
-    const id = setInterval(tick, 100);
-    return () => clearInterval(id);
-  }, [endsAt, offset, active]);
-
-  const pct = (left / GAME.questionTime) * 100;
-  const urgent = pct < 20 ? 'urgent' : '';
+  const sec = useSecondsLeft(endsAt, offset, active);
+  const urgent = active && sec <= 5 ? 'urgent' : '';
   return (
     <div className={`timer ${urgent}`}>
-      <div className="timer-bar"><i style={{ width: `${active ? pct : 0}%` }} /></div>
-      <span className="timer-num">{active ? Math.ceil(left / 1000) : '⏰'}</span>
+      <div className="timer-bar">{active && <DrainBar key={endsAt} endsAt={endsAt} offset={offset} />}</div>
+      <span className="timer-num">{active ? sec : '⏰'}</span>
     </div>
   );
 }
